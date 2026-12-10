@@ -91,9 +91,13 @@ Source, output, and assets paths must remain inside the project directory.
 The validator checks:
 
 - XML well-formedness.
-- The `html` root element.
-- At least one `b:skin` and `b:section`.
-- Duplicate `b:section` IDs and duplicate `b:widget` IDs.
-- The Blogger namespace declaration (reported as a warning when absent).
+- The `html` root element and the presence of `head` and `body`.
+- At least one `b:skin` and one `b:section`.
+- `b:skin` inside `head` and `b:section` inside `body`.
+- Required non-empty IDs for sections, widgets, and includables; widgets also require a `type` attribute.
+- Widgets nested inside sections and includables nested inside widgets.
+- Duplicate section IDs and widget IDs across the template.
+- Duplicate includable IDs within the same widget (the same includable ID may be reused in another widget).
+- The Blogger namespace declaration on the root element (reported as a warning when absent).
 
-This is static validation, not a complete implementation of Blogger's server-side template runtime. It cannot verify every Blogger data tag, expression, widget setting, or rendering behavior. A test blog remains required before production use.
+This is static validation, not a complete implementation of Blogger's server-side template runtime. It does not validate every Blogger data tag, expression, widget-setting schema, or rendering behavior. A test blog remains required before production use.
