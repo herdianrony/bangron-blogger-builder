@@ -24,24 +24,28 @@ Confirm that:
 - The generated XML no longer contains `@include` directives.
 - Any copied files under `dist/assets` are treated as local build artifacts. They are not automatically hosted by Blogger; upload them to a suitable public asset host if the theme references them by URL.
 
-## 3. Upload to the test blog
+## 3. Install on the test blog
 
 1. Open the test blog's Blogger dashboard.
 2. Open **Theme**.
-3. Use the theme restore/upload action and select the generated XML file.
-4. If Blogger reports an error, keep the exact error message and the generated XML. Do not patch the generated file manually; fix the source template and rebuild.
+3. Back up the current theme.
+4. Either use the theme restore/upload action or open **Edit HTML**, replace the editor contents with the generated XML, and save.
+5. If Blogger reports an error, keep the exact error message and the generated XML. Do not patch the generated file manually; fix the source template and rebuild.
 
 ## 4. Verify Blogger rendering and Layout
+
+The bundled starter includes a native `Blog1` widget for post, page, and archive content, plus an optional empty sidebar section. Confirm that Blogger renders the widget rather than merely accepting the XML.
 
 Check at least these routes and behaviors:
 
 - [ ] Homepage loads without a Blogger template error.
+- [ ] Existing posts appear on the homepage.
 - [ ] A post page renders title, body, labels, and images.
 - [ ] A static page renders.
 - [ ] Label/archive pages render.
 - [ ] Search results render.
 - [ ] Mobile layout is usable.
-- [ ] Header, navigation, and footer widgets appear as expected.
+- [ ] Header, navigation, and footer appear as expected.
 - [ ] The Layout editor opens and recognizes the intended sections.
 - [ ] Existing widgets can be edited and saved.
 - [ ] Browser console has no critical JavaScript errors.
@@ -58,7 +62,7 @@ Record the following with the test result:
 - Builder commit or release version.
 - Blogger test blog URL.
 - Whether Blogger accepted the XML.
-- Routes and widgets tested.
+- Whether homepage posts, post details, static pages, archives, and Layout widgets render.
 - Exact error messages, if any.
 
 ## What this test does not replace
