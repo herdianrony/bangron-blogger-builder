@@ -1,4 +1,4 @@
-import { readFile, mkdir, writeFile } from "node:fs/promises";
+import { cp, readFile, mkdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 
@@ -81,17 +81,20 @@ export async function buildProject(projectDir: string): Promise<string> {
   const xml = await expandIncludes(sourceFile, sourceRoot);
   const result = validateBloggerXml(xml);
   if (!result.valid) throw new Error(`Blogger template validation failed:\n- ${result.errors.join("\n- ")}`);
-  await mkdir(path.dirname(outputFile), { recursive: true });
-  await writeFile(outputFile, xml, "utf8");
 
+  let assetsSource: string | undefined;
   if (config.assets) {
-    const assetsSource = path.resolve(projectRoot, config.assets);
+    assetsSource = path.resolve(projectRoot, config.assets);
     if (!isInside(projectRoot, assetsSource)) throw new Error("Configured assets directory must stay inside the project directory.");
-    const assetsTarget = path.join(path.dirname(outputFile), "assets");
-    await mkdir(assetsTarget, { recursive: true });
-    const { cp, stat } = await import("node:fs/promises");
     const info = await stat(assetsSource);
     if (!info.isDirectory()) throw new Error("Configured assets path must point to a directory.");
+  }
+
+  await mkdir(path.dirname(outputFile), { recursive: true });
+  await writeFile(outputFile, xml, "utf8");
+  if (assetsSource) {
+    const assetsTarget = path.join(path.dirname(outputFile), "assets");
+    await mkdir(assetsTarget, { recursive: true });
     await cp(assetsSource, assetsTarget, { recursive: true, force: true });
   }
   return outputFile;
