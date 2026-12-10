@@ -125,7 +125,7 @@ describe("starter template", () => {
     expect(template).toContain("type='Blog'");
     expect(template).toContain("<data:post.body/>");
     expect(template).toContain("data:olderPageUrl");
-    expect(validateBloggerXml(template).valid).toBe(true);
+    expect(validateBloggerXml(template).errors).toEqual([]);
   });
 });
 
