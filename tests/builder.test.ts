@@ -4,7 +4,12 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildProject, validateBloggerXml } from "../src/builder.js";
 
-const valid = `<?xml version="1.0"?><html xmlns:b="http://www.google.com/2005/gml/b"><head><b:skin><![CDATA[body { margin: 0; }]]></b:skin></head><body><b:section id="main"/></body></html>`;
+const valid = `<?xml version="1.0"?>
+<!DOCTYPE html>
+<html b:version="2" xmlns="http://www.w3.org/1999/xhtml" xmlns:b="http://www.google.com/2005/gml/b" xmlns:data="http://www.google.com/2005/gml/data" xmlns:expr="http://www.google.com/2005/gml/expr">
+  <head><b:skin><![CDATA[body { margin: 0; }]]></b:skin></head>
+  <body><b:section id="main" class="main"><b:widget id="HTML1" type="HTML" version="2"><b:includable id="main"><data:content/></b:includable></b:widget></b:section></body>
+</html>`;
 const temporaryDirectories: string[] = [];
 
 async function makeProject(): Promise<string> {
@@ -24,23 +29,44 @@ afterEach(async () => {
 });
 
 describe("validateBloggerXml", () => {
-  it("accepts well-formed Blogger XML with required structures", () => expect(validateBloggerXml(valid).valid).toBe(true));
+  it("accepts a realistic Blogger template with nested widgets and includables", () => {
+    expect(validateBloggerXml(valid).valid).toBe(true);
+  });
+
   it("rejects malformed XML", () => {
     const result = validateBloggerXml("<html><body></html>");
     expect(result.valid).toBe(false);
     expect(result.errors[0]).toContain("Invalid XML");
   });
+
   it("requires Blogger skin and section", () => {
     const result = validateBloggerXml("<html><head/><body/></html>");
     expect(result.valid).toBe(false);
     expect(result.errors.join(" ")).toContain("<b:skin>");
     expect(result.errors.join(" ")).toContain("<b:section>");
   });
-  it("rejects duplicate section and widget IDs", () => {
-    const xml = `<html xmlns:b="urn:blogger"><head><b:skin/></head><body><b:section id="main"/><b:section id="main"/><b:widget id="HTML1"/><b:widget id="HTML1"/></body></html>`;
+
+  it("rejects duplicate section and widget IDs in parsed elements", () => {
+    const xml = `<html xmlns:b="urn:blogger"><head><b:skin/></head><body>
+      <b:section id="main"/><b:section id='main'/>
+      <b:section id="sidebar"><b:widget id="HTML1"/><b:widget id='HTML1'/></b:section>
+    </body></html>`;
     const result = validateBloggerXml(xml);
     expect(result.errors).toContain("Duplicate Blogger section id: main");
     expect(result.errors).toContain("Duplicate Blogger widget id: HTML1");
+  });
+
+  it("does not treat commented-out Blogger tags as real elements", () => {
+    const xml = `<html xmlns:b="urn:blogger"><head><b:skin/></head><body>
+      <b:section id="main"/>
+      <!-- <b:section id="main"/> <b:widget id="HTML1"/> -->
+    </body></html>`;
+    expect(validateBloggerXml(xml).valid).toBe(true);
+  });
+
+  it("supports single-quoted Blogger attributes", () => {
+    const xml = `<html xmlns:b="urn:blogger"><head><b:skin/></head><body><b:section id='main'/></body></html>`;
+    expect(validateBloggerXml(xml).valid).toBe(true);
   });
 });
 
