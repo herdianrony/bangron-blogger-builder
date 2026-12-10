@@ -78,11 +78,12 @@ describe("validateBloggerXml", () => {
 
   it("validates required section, widget, and includable attributes", () => {
     const xml = `<html xmlns:b="urn:blogger"><head><b:skin/></head><body>
-      <b:section><b:widget id="HTML1" type="HTML"><b:includable/></b:widget></b:section>
+      <b:section><b:widget><b:includable/></b:widget></b:section>
     </body></html>`;
     const result = validateBloggerXml(xml);
     expect(result.errors).toContain("Every <b:section> must have a non-empty id attribute.");
     expect(result.errors).toContain("Every <b:widget> must have a non-empty id attribute.");
+    expect(result.errors).toContain("Every <b:widget> must have a type attribute.");
     expect(result.errors).toContain("Every <b:includable> must have a non-empty id attribute.");
   });
 
