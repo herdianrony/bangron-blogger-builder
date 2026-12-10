@@ -69,6 +69,13 @@ describe("validateBloggerXml", () => {
     expect(validateBloggerXml(xml).valid).toBe(true);
   });
 
+  it("warns when the Blogger namespace is declared below the root", () => {
+    const xml = `<html><head><b:skin xmlns:b="urn:blogger"/></head><body><b:section xmlns:b="urn:blogger" id="main"/></body></html>`;
+    const result = validateBloggerXml(xml);
+    expect(result.valid).toBe(true);
+    expect(result.warnings).toContain("The Blogger namespace declaration (xmlns:b) was not found on the <html> element.");
+  });
+
   it("validates required section, widget, and includable attributes", () => {
     const xml = `<html xmlns:b="urn:blogger"><head><b:skin/></head><body>
       <b:section><b:widget id="HTML1"><b:includable/></b:widget></b:section>
