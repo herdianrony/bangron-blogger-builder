@@ -5,7 +5,15 @@ import { XMLParser, XMLValidator } from "fast-xml-parser";
 export interface BuilderConfig { source: string; output: string; assets?: string; }
 export interface ValidationResult { valid: boolean; errors: string[]; warnings: string[]; }
 
-const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_", allowBooleanAttributes: true, processEntities: true });
+const parser = new XMLParser({
+  ignoreAttributes: false,
+  attributeNamePrefix: "@_",
+  allowBooleanAttributes: true,
+  processEntities: true,
+  preserveOrder: true,
+});
+
+type XmlNode = Record<string, unknown>;
 
 export async function loadConfig(projectDir: string): Promise<BuilderConfig> {
   const configPath = path.join(projectDir, "bangron.config.json");
@@ -29,7 +37,7 @@ async function expandIncludes(filePath: string, sourceRoot: string, stack: strin
   if (!isInside(sourceRoot, absoluteFile)) throw new Error(`Include path escapes source directory: ${filePath}`);
   if (stack.includes(absoluteFile)) throw new Error(`Circular include detected: ${[...stack, absoluteFile].map(x => path.relative(sourceRoot, x)).join(" -> ")}`);
   const content = await readFile(absoluteFile, "utf8");
-  const pattern = /<!--\s*@include\s+["']([^"']+)["']\s*-->/g;
+  const pattern = /<!--\\s*@include\\s+["']([^"']+)["']\\s*-->/g;
   let output = content;
   for (const match of content.matchAll(pattern)) {
     const includeName = match[1];
@@ -41,6 +49,28 @@ async function expandIncludes(filePath: string, sourceRoot: string, stack: strin
   return output;
 }
 
+function collectBloggerNodes(nodes: unknown[], tagName: string, found: XmlNode[] = []): XmlNode[] {
+  for (const value of nodes) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) continue;
+    const node = value as XmlNode;
+    for (const [key, child] of Object.entries(node)) {
+      if (key === ":@") continue;
+      if (key === tagName) {
+        if (Array.isArray(child)) found.push(node);
+      }
+      if (Array.isArray(child)) collectBloggerNodes(child, tagName, found);
+    }
+  }
+  return found;
+}
+
+function getAttribute(node: XmlNode, name: string): string | undefined {
+  const attributes = node[":@"];
+  if (!attributes || typeof attributes !== "object") return undefined;
+  const value = (attributes as Record<string, unknown>)[`@_${name}`];
+  return typeof value === "string" ? value : undefined;
+}
+
 export function validateBloggerXml(xml: string): ValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -50,23 +80,47 @@ export function validateBloggerXml(xml: string): ValidationResult {
     errors.push(`Invalid XML: ${detail.msg} (line ${detail.line}, column ${detail.col})`);
     return { valid: false, errors, warnings };
   }
-  let document: Record<string, unknown>;
-  try { document = parser.parse(xml) as Record<string, unknown>; }
-  catch (error) { errors.push(`Unable to parse XML: ${error instanceof Error ? error.message : String(error)}`); return { valid: false, errors, warnings }; }
-  const root = document.html;
-  if (!root || typeof root !== "object") { errors.push('Blogger template must have an <html> root element.'); return { valid: false, errors, warnings }; }
-  const serialized = JSON.stringify(root);
-  if (!serialized.includes('"b:skin"')) errors.push("Blogger template is missing <b:skin>.");
-  if (!serialized.includes('"b:section"')) errors.push("Blogger template is missing at least one <b:section>.");
+
+  let document: unknown;
+  try { document = parser.parse(xml); }
+  catch (error) {
+    errors.push(`Unable to parse XML: ${error instanceof Error ? error.message : String(error)}`);
+    return { valid: false, errors, warnings };
+  }
+
+  if (!Array.isArray(document)) {
+    errors.push("Unable to read the XML document structure.");
+    return { valid: false, errors, warnings };
+  }
+  const root = document.find((node: XmlNode) => node && typeof node === "object" && Object.prototype.hasOwnProperty.call(node, "html"));
+  if (!root) {
+    errors.push('Blogger template must have an <html> root element.');
+    return { valid: false, errors, warnings };
+  }
+
+  const rootChildren = (root as XmlNode).html;
+  const nodes = Array.isArray(rootChildren) ? rootChildren as unknown[] : [];
+  const skins = collectBloggerNodes(nodes, "b:skin");
+  const sections = collectBloggerNodes(nodes, "b:section");
+  const widgets = collectBloggerNodes(nodes, "b:widget");
+
+  if (skins.length === 0) errors.push("Blogger template is missing <b:skin>.");
+  if (sections.length === 0) errors.push("Blogger template is missing at least one <b:section>.");
   if (!xml.includes("xmlns:b=")) warnings.push("The Blogger namespace declaration (xmlns:b) was not found.");
 
-  for (const tag of ["section", "widget"]) {
-    const ids = [...xml.matchAll(new RegExp(`<b:${tag}\\b[^>]*\\bid=(["'])(.*?)\\1`, "g"))]
-      .map(match => match[2])
-      .filter((id): id is string => Boolean(id));
-    const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
-    for (const id of [...new Set(duplicates)]) errors.push(`Duplicate Blogger ${tag} id: ${id}`);
+  for (const [tag, elements] of [["section", sections], ["widget", widgets]] as const) {
+    const ids = elements.map(element => getAttribute(element, "id")).filter((id): id is string => Boolean(id));
+    const seen = new Set<string>();
+    const reported = new Set<string>();
+    for (const id of ids) {
+      if (seen.has(id) && !reported.has(id)) {
+        errors.push(`Duplicate Blogger ${tag} id: ${id}`);
+        reported.add(id);
+      }
+      seen.add(id);
+    }
   }
+
   return { valid: errors.length === 0, errors, warnings };
 }
 
@@ -80,7 +134,7 @@ export async function buildProject(projectDir: string): Promise<string> {
   if (!isInside(projectRoot, outputFile)) throw new Error("Configured output file must stay inside the project directory.");
   const xml = await expandIncludes(sourceFile, sourceRoot);
   const result = validateBloggerXml(xml);
-  if (!result.valid) throw new Error(`Blogger template validation failed:\n- ${result.errors.join("\n- ")}`);
+  if (!result.valid) throw new Error(`Blogger template validation failed:\\n- ${result.errors.join("\\n- ")}`);
 
   let assetsSource: string | undefined;
   if (config.assets) {
