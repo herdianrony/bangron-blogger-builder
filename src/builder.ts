@@ -2,7 +2,7 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 
-export interface BuilderConfig { source: string; output: string; }
+export interface BuilderConfig { source: string; output: string; assets?: string; }
 export interface ValidationResult { valid: boolean; errors: string[]; warnings: string[]; }
 
 const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_", allowBooleanAttributes: true, processEntities: true });
@@ -15,7 +15,8 @@ export async function loadConfig(projectDir: string): Promise<BuilderConfig> {
   if (!raw || typeof raw !== "object") throw new Error("bangron.config.json must contain an object.");
   const config = raw as Record<string, unknown>;
   if (typeof config.source !== "string" || typeof config.output !== "string") throw new Error('bangron.config.json must define string values for "source" and "output".');
-  return { source: config.source, output: config.output };
+  if (config.assets !== undefined && typeof config.assets !== "string") throw new Error('"assets" must be a directory path when provided.');
+  return { source: config.source, output: config.output, ...(typeof config.assets === "string" ? { assets: config.assets } : {}) };
 }
 
 function isInside(parent: string, candidate: string): boolean {
@@ -58,6 +59,14 @@ export function validateBloggerXml(xml: string): ValidationResult {
   if (!serialized.includes('"b:skin"')) errors.push("Blogger template is missing <b:skin>.");
   if (!serialized.includes('"b:section"')) errors.push("Blogger template is missing at least one <b:section>.");
   if (!xml.includes("xmlns:b=")) warnings.push("The Blogger namespace declaration (xmlns:b) was not found.");
+
+  for (const tag of ["section", "widget"]) {
+    const ids = [...xml.matchAll(new RegExp(`<b:${tag}\\\\b[^>]*\\\\bid=(["'])(.*?)\\\\1`, "g"))]
+      .map(match => match[2])
+      .filter((id): id is string => Boolean(id));
+    const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
+    for (const id of [...new Set(duplicates)]) errors.push(`Duplicate Blogger ${tag} id: ${id}`);
+  }
   return { valid: errors.length === 0, errors, warnings };
 }
 
@@ -74,6 +83,17 @@ export async function buildProject(projectDir: string): Promise<string> {
   if (!result.valid) throw new Error(`Blogger template validation failed:\n- ${result.errors.join("\n- ")}`);
   await mkdir(path.dirname(outputFile), { recursive: true });
   await writeFile(outputFile, xml, "utf8");
+
+  if (config.assets) {
+    const assetsSource = path.resolve(projectRoot, config.assets);
+    if (!isInside(projectRoot, assetsSource)) throw new Error("Configured assets directory must stay inside the project directory.");
+    const assetsTarget = path.join(path.dirname(outputFile), "assets");
+    await mkdir(assetsTarget, { recursive: true });
+    const { cp, stat } = await import("node:fs/promises");
+    const info = await stat(assetsSource);
+    if (!info.isDirectory()) throw new Error("Configured assets path must point to a directory.");
+    await cp(assetsSource, assetsTarget, { recursive: true, force: true });
+  }
   return outputFile;
 }
 
