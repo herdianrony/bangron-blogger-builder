@@ -28,7 +28,7 @@ async function expandIncludes(filePath: string, sourceRoot: string, stack: strin
   if (!isInside(sourceRoot, absoluteFile)) throw new Error(`Include path escapes source directory: ${filePath}`);
   if (stack.includes(absoluteFile)) throw new Error(`Circular include detected: ${[...stack, absoluteFile].map(x => path.relative(sourceRoot, x)).join(" -> ")}`);
   const content = await readFile(absoluteFile, "utf8");
-  const pattern = /<!--\\s*@include\\s+["']([^"']+)["']\\s*-->/g;
+  const pattern = /<!--\s*@include\s+["']([^"']+)["']\s*-->/g;
   let output = content;
   for (const match of content.matchAll(pattern)) {
     const includeName = match[1];
@@ -71,7 +71,7 @@ export async function buildProject(projectDir: string): Promise<string> {
   if (!isInside(projectRoot, outputFile)) throw new Error("Configured output file must stay inside the project directory.");
   const xml = await expandIncludes(sourceFile, sourceRoot);
   const result = validateBloggerXml(xml);
-  if (!result.valid) throw new Error(`Blogger template validation failed:\\n- ${result.errors.join("\\n- ")}`);
+  if (!result.valid) throw new Error(`Blogger template validation failed:\n- ${result.errors.join("\n- ")}`);
   await mkdir(path.dirname(outputFile), { recursive: true });
   await writeFile(outputFile, xml, "utf8");
   return outputFile;
