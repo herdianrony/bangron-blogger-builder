@@ -39,6 +39,7 @@ function isInside(parent: string, candidate: string): boolean {
 
 async function expandIncludes(filePath: string, sourceRoot: string, stack: string[] = []): Promise<string> {
   const absoluteFile = path.resolve(filePath);
+  if (!isInside(sourceRoot, absoluteFile)) throw new Error(`Include path escapes source directory: ${filePath}`);
   let actualFile: string;
   try { actualFile = await realpath(absoluteFile); }
   catch (error) { throw new Error(`Cannot resolve include file ${filePath}: ${error instanceof Error ? error.message : String(error)}`); }
