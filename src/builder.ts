@@ -78,6 +78,12 @@ function collectElements(nodes: unknown[], ancestors: string[] = [], found: Blog
   return found;
 }
 
+function collectDescendants(node: XmlNode, childTag: string, targetTag: string): XmlNode[] {
+  const children = node[childTag];
+  if (!Array.isArray(children)) return [];
+  return collectElements(children).filter(item => item.tag === targetTag).map(item => item.node);
+}
+
 function findElement(nodes: unknown[], tagName: string): XmlNode | undefined {
   for (const value of nodes) {
     if (!value || typeof value !== "object" || Array.isArray(value)) continue;
@@ -175,15 +181,11 @@ export function validateBloggerXml(xml: string): ValidationResult {
   reportDuplicateIds(elements, "b:section", errors);
   reportDuplicateIds(elements, "b:widget", errors);
 
-  const widgetElements = elements.filter(item => item.tag === "b:widget");
-  for (const widget of widgetElements) {
+  for (const widget of widgets) {
     const widgetId = getAttribute(widget.node, "id") || "(unknown widget)";
-    const widgetIncludables = elements.filter(item =>
-      item.tag === "b:includable" &&
-      item.ancestors.includes("b:widget") &&
-      item.ancestors.lastIndexOf("b:widget") === widget.ancestors.length
-    );
-    const ids = widgetIncludables.map(item => getAttribute(item.node, "id")).filter((id): id is string => Boolean(id));
+    const ids = collectDescendants(widget.node, "b:widget", "b:includable")
+      .map(node => getAttribute(node, "id"))
+      .filter((id): id is string => Boolean(id));
     const seen = new Set<string>();
     for (const id of ids) {
       if (seen.has(id)) {
