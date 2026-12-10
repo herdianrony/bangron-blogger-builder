@@ -1,12 +1,14 @@
 # Getting Started
 
-Bangron Blogger Builder is a Node.js CLI for authoring Blogger XML templates with reusable XML partials and validation.
+Bangron Blogger Builder is a Node.js CLI for building Blogger XML templates. It supports reusable XML partials, static asset copying, and structural validation without requiring a CSS framework.
 
 ## Requirements
+
 - Node.js 20.11 or newer
 - npm
 
 ## Install from source
+
 ```bash
 git clone https://github.com/herdianrony/bangron-blogger-builder.git
 cd bangron-blogger-builder
@@ -16,40 +18,82 @@ npm link
 ```
 
 ## Create and build a template
+
 ```bash
 bangron create my-template
 cd my-template
 bangron build
 bangron validate
 ```
-The generated XML is written to `dist/template.xml`. Upload it in Blogger under **Theme → Restore**.
+
+The generated XML is written to `dist/template.xml`. Review it, then upload it in Blogger under **Theme → Restore**. Always test the theme on a separate Blogger test blog before using it on a live site.
 
 ## Development mode
-Run `bangron dev` to build once and rebuild when source files change.
+
+Run `bangron dev` to build once and rebuild when source files change:
+
+```bash
+bangron dev
+```
+
+Stop the watcher with Ctrl+C.
 
 ## Project layout
+
 ```text
 my-template/
 ├── bangron.config.json
-├── src/
-│   ├── template.xml
-│   └── components/head.xml
-└── dist/template.xml
+└── src/
+    ├── template.xml
+    ├── components/
+    │   └── head.xml
+    └── assets/
+        └── site.css
 ```
 
-Insert reusable partials with `<!-- @include "components/head.xml" -->`. Paths are relative to the including file and must stay inside the configured source directory. Circular includes are rejected.
+Use an include comment to insert a reusable XML partial:
+
+```xml
+<!-- @include "components/head.xml" -->
+```
+
+Include paths are relative to the file containing the directive. They must remain inside the configured source directory. Circular includes and path traversal are rejected.
 
 ## Configuration
+
 ```json
-{ "source": "src/template.xml", "output": "dist/template.xml" }
+{
+  "source": "src/template.xml",
+  "output": "dist/template.xml",
+  "assets": "src/assets"
+}
 ```
 
+- `source`: Blogger XML entry file, relative to the project directory.
+- `output`: generated XML file, relative to the project directory.
+- `assets`: optional directory copied to `dist/assets`.
+
+Assets are copied as build artifacts; they are not uploaded or hosted by Blogger automatically. Host them at a URL available to your blog and reference that URL from the template.
+
+Source, output, and assets paths must remain inside the project directory.
+
 ## Commands
+
 | Command | Description |
 | --- | --- |
-| `bangron create <name>` | Create a starter project |
-| `bangron build [projectDir]` | Expand includes, validate, and write XML |
-| `bangron validate [file]` | Validate an XML file |
+| `bangron create <name>` | Create a starter project in the current directory |
+| `bangron build [projectDir]` | Expand XML partials, validate, and write output |
+| `bangron validate [file]` | Validate a template XML file |
 | `bangron dev [projectDir]` | Watch source files and rebuild |
 
-The validator checks XML well-formedness, the `html` root, and the presence of `b:skin` and `b:section`. It does not replace testing the theme in a Blogger test blog.
+## Validation scope
+
+The validator checks:
+
+- XML well-formedness.
+- The `html` root element.
+- At least one `b:skin` and `b:section`.
+- Duplicate `b:section` IDs and duplicate `b:widget` IDs.
+- The Blogger namespace declaration (reported as a warning when absent).
+
+This is static validation, not a complete implementation of Blogger's server-side template runtime. It cannot verify every Blogger data tag, expression, widget setting, or rendering behavior. A test blog remains required before production use.
