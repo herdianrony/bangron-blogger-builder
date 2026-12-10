@@ -9,7 +9,8 @@
   },
   "files": [
     "dist",
-    "templates"
+    "templates",
+    "docs"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -21,7 +22,7 @@
     "prepublishOnly": "npm run check"
   },
   "engines": {
-    "node": ">=20.11.0"
+    "node": ">=22.0.0"
   },
   "dependencies": {
     "chokidar": "^4.0.3",
