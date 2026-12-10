@@ -14,15 +14,10 @@ program.command("create").description("Create a new Blogger template project.")
   .argument("<name>", "project directory name").option("-d, --dir <directory>", "parent directory", process.cwd())
   .action(async (name: string, options: { dir: string }) => {
     const safeName = name.trim();
-    if (!safeName || safeName === "." || safeName === ".." || safeName.includes("/") || safeName.includes("\\\\")) throw new Error("Project name must be a simple directory name.");
+    if (!safeName || safeName === "." || safeName === ".." || safeName.includes("/") || safeName.includes("\\")) throw new Error("Project name must be a simple directory name.");
     const target = path.resolve(options.dir, safeName);
-    try {
-      await readFile(path.join(target, "bangron.config.json"), "utf8");
-      throw new Error(`Target already contains a Bangron project: ${target}`);
-    } catch (error) {
-      if (error instanceof Error && error.message.startsWith("Target already")) throw error;
-    }
-    await mkdir(target, { recursive: true });
+    await mkdir(path.resolve(options.dir), { recursive: true });
+    await mkdir(target);
     await cp(path.join(packageRoot, "templates", "starter"), target, { recursive: true });
     console.log(`Created Blogger project: ${target}`);
     console.log("Next steps:"); console.log(`  cd ${path.relative(process.cwd(), target) || "."}`); console.log("  bangron build");
