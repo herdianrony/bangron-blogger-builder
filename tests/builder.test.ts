@@ -132,4 +132,14 @@ describe("buildProject", () => {
     await writeFile(path.join(root, "src/components/head.xml"), `<!-- @include "../template.xml" -->`);
     await expect(buildProject(root)).rejects.toThrow("Circular include detected");
   });
+
+  it("rejects an assets directory that would copy the project into itself", async () => {
+    const root = await makeProject();
+    await writeFile(path.join(root, "bangron.config.json"), JSON.stringify({
+      source: "src/template.xml",
+      output: "dist/template.xml",
+      assets: "."
+    }));
+    await expect(buildProject(root)).rejects.toThrow("cannot contain the build output assets directory");
+  });
 });
