@@ -68,6 +68,46 @@ describe("validateBloggerXml", () => {
     const xml = `<html xmlns:b="urn:blogger"><head><b:skin/></head><body><b:section id='main'/></body></html>`;
     expect(validateBloggerXml(xml).valid).toBe(true);
   });
+
+  it("validates required section, widget, and includable attributes", () => {
+    const xml = `<html xmlns:b="urn:blogger"><head><b:skin/></head><body>
+      <b:section><b:widget id="HTML1"><b:includable/></b:widget></b:section>
+    </body></html>`;
+    const result = validateBloggerXml(xml);
+    expect(result.errors).toContain("Every <b:section> must have a non-empty id attribute.");
+    expect(result.errors).toContain("Every <b:widget> must have a type attribute.");
+    expect(result.errors).toContain("Every <b:includable> must have a non-empty id attribute.");
+  });
+
+  it("requires widgets to be inside sections and skin to be inside head", () => {
+    const xml = `<html xmlns:b="urn:blogger"><head/><body>
+      <b:skin/><b:widget id="HTML1" type="HTML"/>
+    </body></html>`;
+    const result = validateBloggerXml(xml);
+    expect(result.errors).toContain("<b:skin> must be placed inside <head>.");
+    expect(result.errors).toContain("<b:widget> must be placed inside a <b:section>.");
+  });
+
+  it("allows the same includable ID in different widgets", () => {
+    const xml = `<html xmlns:b="urn:blogger"><head><b:skin/></head><body>
+      <b:section id="main">
+        <b:widget id="HTML1" type="HTML"><b:includable id="main"/></b:widget>
+        <b:widget id="HTML2" type="HTML"><b:includable id="main"/></b:widget>
+      </b:section>
+    </body></html>`;
+    expect(validateBloggerXml(xml).valid).toBe(true);
+  });
+
+  it("rejects duplicate includable IDs within the same widget", () => {
+    const xml = `<html xmlns:b="urn:blogger"><head><b:skin/></head><body>
+      <b:section id="main">
+        <b:widget id="HTML1" type="HTML">
+          <b:includable id="main"/><b:includable id="main"/>
+        </b:widget>
+      </b:section>
+    </body></html>`;
+    expect(validateBloggerXml(xml).errors).toContain('Duplicate <b:includable> id "main" inside widget "HTML1".');
+  });
 });
 
 describe("buildProject", () => {
