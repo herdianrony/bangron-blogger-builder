@@ -75,7 +75,7 @@ Include paths are relative to the file containing the directive. They must remai
 
 Assets are copied as build artifacts; they are not uploaded or hosted by Blogger automatically. Host them at a URL available to your blog and reference that URL from the template.
 
-Source, output, and assets paths must remain inside the project directory.
+Source, output, and assets paths must remain inside the project directory. The generated XML output must be outside the source directory so a build can never overwrite its own template or partial files.
 
 ## Commands
 
