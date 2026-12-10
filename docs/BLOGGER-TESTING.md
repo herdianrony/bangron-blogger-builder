@@ -34,7 +34,7 @@ Confirm that:
 
 ## 4. Verify Blogger rendering and Layout
 
-The bundled starter includes a native `Blog1` widget for post, page, and archive content, plus an optional empty sidebar section. Confirm that Blogger renders the widget rather than merely accepting the XML.
+The bundled starter uses Blogger-native `Header`, `BlogSearch`, `PageList`, `Blog1`, `PopularPosts`, `Label`, and `Attribution` widgets. Its main content supports post listings, full post/page content, snippets, featured images, labels, comments, sharing links, and pagination. The sidebar and footer remain editable in Blogger Layout. Confirm that Blogger renders and recognizes these widgets rather than merely accepting the XML.
 
 Check at least these routes and behaviors:
 
