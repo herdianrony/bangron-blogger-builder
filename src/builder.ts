@@ -212,6 +212,7 @@ export async function buildProject(projectDir: string): Promise<string> {
   if (!isInside(projectRoot, sourceRoot)) throw new Error("Configured source directory must stay inside the project directory.");
   if (!isInside(projectRoot, sourceFile)) throw new Error("Configured source file must stay inside the project directory.");
   if (!isInside(projectRoot, outputFile)) throw new Error("Configured output file must stay inside the project directory.");
+  if (isInside(sourceRoot, outputFile)) throw new Error("Configured output file must be outside the source directory.");
   const xml = await expandIncludes(sourceFile, sourceRoot);
   const result = validateBloggerXml(xml);
   if (!result.valid) throw new Error(`Blogger template validation failed:\n- ${result.errors.join("\n- ")}`);
