@@ -61,7 +61,7 @@ export function validateBloggerXml(xml: string): ValidationResult {
   if (!xml.includes("xmlns:b=")) warnings.push("The Blogger namespace declaration (xmlns:b) was not found.");
 
   for (const tag of ["section", "widget"]) {
-    const ids = [...xml.matchAll(new RegExp(`<b:${tag}\\\\b[^>]*\\\\bid=(["'])(.*?)\\\\1`, "g"))]
+    const ids = [...xml.matchAll(new RegExp(`<b:${tag}\\b[^>]*\\bid=(["'])(.*?)\\1`, "g"))]
       .map(match => match[2])
       .filter((id): id is string => Boolean(id));
     const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
