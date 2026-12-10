@@ -49,8 +49,10 @@ program.command("dev").description("Build once and rebuild when source files cha
       catch (error) { console.error(error instanceof Error ? error.message : error); }
     };
     await runBuild();
-    console.log(`Watching ${sourceDir} (Ctrl+C to stop)...`);
-    chokidar.watch(sourceDir, { ignoreInitial: true }).on("all", () => void runBuild());
+    const watchPaths = [sourceDir];
+    if (config.assets) watchPaths.push(path.resolve(root, config.assets));
+    console.log(`Watching ${watchPaths.join(", ")} (Ctrl+C to stop)...`);
+    chokidar.watch(watchPaths, { ignoreInitial: true }).on("all", () => void runBuild());
   });
 
 program.showHelpAfterError();
