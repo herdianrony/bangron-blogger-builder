@@ -233,16 +233,21 @@ export async function buildProject(projectDir: string): Promise<string> {
     if (error instanceof Error && error.message.includes("symbolic link")) throw error;
     if (!(error && typeof error === "object" && "code" in error && error.code === "ENOENT")) throw error;
   }
-  await writeFile(outputFile, xml, "utf8");
+
+  let assetsTarget: string | undefined;
   if (assetsSource) {
-    const assetsTarget = path.join(outputDirectory, "assets");
+    assetsTarget = path.join(outputDirectory, "assets");
     if (isInside(assetsSource, assetsTarget)) {
       throw new Error("Configured assets directory cannot contain the build output assets directory.");
     }
     await mkdir(assetsTarget, { recursive: true });
-    const actualAssetsTarget = await realpath(assetsTarget);
-    if (!isInside(projectRoot, actualAssetsTarget)) throw new Error("Build assets output must stay inside the project directory.");
-    await cp(assetsSource, actualAssetsTarget, { recursive: true, force: true });
+    assetsTarget = await realpath(assetsTarget);
+    if (!isInside(projectRoot, assetsTarget)) throw new Error("Build assets output must stay inside the project directory.");
+  }
+
+  await writeFile(outputFile, xml, "utf8");
+  if (assetsSource && assetsTarget) {
+    await cp(assetsSource, assetsTarget, { recursive: true, force: true });
   }
   return outputFile;
 }
