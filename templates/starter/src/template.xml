@@ -1,21 +1,79 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE html>
-<html b:version="2" class="v2" xmlns="http://www.w3.org/1999/xhtml" xmlns:b="http://www.google.com/2005/gml/b" xmlns:data="http://www.google.com/2005/gml/data" xmlns:expr="http://www.google.com/2005/gml/expr">
+<html b:css='false' b:defaultwidgetversion='2' b:layoutsVersion='3' b:version='2'
+      class='v2' expr:dir='data:blog.languageDirection' expr:lang='data:blog.locale'
+      xmlns='http://www.w3.org/1999/xhtml'
+      xmlns:b='http://www.google.com/2005/gml/b'
+      xmlns:data='http://www.google.com/2005/gml/data'
+      xmlns:expr='http://www.google.com/2005/gml/expr'>
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta charset='UTF-8'/>
+    <meta content='width=device-width, initial-scale=1' name='viewport'/>
     <title><data:blog.pageTitle/></title>
     <!-- @include "components/head.xml" -->
   </head>
   <body>
-    <header class="site-header"><a expr:href="data:blog.homepageUrl"><data:blog.title/></a></header>
-    <main>
-      <b:section id="main" class="main" maxwidgets="1" showaddelement="no">
-        <b:widget id="HTML1" locked="false" title="Welcome" type="HTML" version="2" visible="true">
-          <b:widget-settings><b:widget-setting name="content">Edit this welcome widget from Blogger Layout.</b:widget-setting></b:widget-settings>
-          <b:includable id="main"><div class="widget-content"><data:content/></div></b:includable>
+    <header class='site-header'>
+      <div class='site-header-inner'>
+        <a class='site-title' expr:href='data:blog.homepageUrl'><data:blog.title/></a>
+        <p class='site-description'><data:blog.description/></p>
+      </div>
+    </header>
+
+    <main class='site-main'>
+      <b:section id='main' class='main' maxwidgets='1' showaddelement='no'>
+        <b:widget id='Blog1' locked='true' title='Blog Posts' type='Blog' version='2' visible='true'>
+          <b:includable id='main' var='top'>
+            <b:if cond='data:posts'>
+              <div class='blog-posts hfeed'>
+                <b:loop values='data:posts' var='post'>
+                  <article class='post hentry'>
+                    <header class='post-header'>
+                      <h2 class='post-title entry-title'>
+                        <a expr:href='data:post.url'><data:post.title/></a>
+                      </h2>
+                      <p class='post-meta'>
+                        <time class='published' expr:datetime='data:post.timestampISO8601'><data:post.timestamp/></time>
+                      </p>
+                    </header>
+                    <b:if cond='data:blog.pageType == "item"'>
+                      <div class='post-body entry-content'><data:post.body/></div>
+                    <b:else/>
+                      <div class='post-snippet'><data:post.snippet/></div>
+                      <a class='read-more' expr:href='data:post.url'>Baca selengkapnya</a>
+                    </b:if>
+                    <b:if cond='data:post.labels'>
+                      <footer class='post-footer'>
+                        <b:loop values='data:post.labels' var='label'>
+                          <a class='post-label' expr:href='data:label.url'><data:label.name/></a>
+                        </b:loop>
+                      </footer>
+                    </b:if>
+                  </article>
+                </b:loop>
+              </div>
+              <nav class='blog-pager'>
+                <b:if cond='data:newerPageUrl'>
+                  <a class='newer-link' expr:href='data:newerPageUrl'>Posting Lebih Baru</a>
+                </b:if>
+                <b:if cond='data:olderPageUrl'>
+                  <a class='older-link' expr:href='data:olderPageUrl'>Posting Lebih Lama</a>
+                </b:if>
+              </nav>
+            <b:else/>
+              <p class='empty-state'>Belum ada postingan. Buat postingan pertama melalui dashboard Blogger.</p>
+            </b:if>
+          </b:includable>
         </b:widget>
       </b:section>
+
+      <aside class='site-sidebar'>
+        <b:section id='sidebar' class='sidebar' maxwidgets='5' showaddelement='yes'/>
+      </aside>
     </main>
+
+    <footer class='site-footer'>
+      <p>Powered by Blogger</p>
+    </footer>
   </body>
 </html>
