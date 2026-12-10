@@ -1,4 +1,4 @@
-import { cp, readFile, mkdir, stat, writeFile } from "node:fs/promises";
+import { cp, readFile, mkdir, stat, lstat, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 
@@ -39,19 +39,21 @@ function isInside(parent: string, candidate: string): boolean {
 
 async function expandIncludes(filePath: string, sourceRoot: string, stack: string[] = []): Promise<string> {
   const absoluteFile = path.resolve(filePath);
-  if (!isInside(sourceRoot, absoluteFile)) throw new Error(`Include path escapes source directory: ${filePath}`);
-  if (stack.includes(absoluteFile)) {
-    throw new Error(`Circular include detected: ${[...stack, absoluteFile].map(x => path.relative(sourceRoot, x)).join(" -> ")}`);
+  let actualFile: string;
+  try { actualFile = await realpath(absoluteFile); }
+  catch (error) { throw new Error(`Cannot resolve include file ${filePath}: ${error instanceof Error ? error.message : String(error)}`); }
+  if (!isInside(sourceRoot, actualFile)) throw new Error(`Include path escapes source directory: ${filePath}`);
+  if (stack.includes(actualFile)) {
+    throw new Error(`Circular include detected: ${[...stack, actualFile].map(x => path.relative(sourceRoot, x)).join(" -> ")}`);
   }
-  const content = await readFile(absoluteFile, "utf8");
+  const content = await readFile(actualFile, "utf8");
   const pattern = /<!--\s*@include\s+["']([^"']+)["']\s*-->/g;
   let output = content;
   for (const match of content.matchAll(pattern)) {
     const includeName = match[1];
     if (!includeName) continue;
-    const includePath = path.resolve(path.dirname(absoluteFile), includeName);
-    if (!isInside(sourceRoot, includePath)) throw new Error(`Include path escapes source directory: ${includeName}`);
-    output = output.replace(match[0], await expandIncludes(includePath, sourceRoot, [...stack, absoluteFile]));
+    const includePath = path.resolve(path.dirname(actualFile), includeName);
+    output = output.replace(match[0], await expandIncludes(includePath, sourceRoot, [...stack, actualFile]));
   }
   return output;
 }
@@ -201,10 +203,12 @@ export function validateBloggerXml(xml: string): ValidationResult {
 
 export async function buildProject(projectDir: string): Promise<string> {
   const config = await loadConfig(projectDir);
-  const projectRoot = path.resolve(projectDir);
-  const sourceRoot = path.resolve(projectRoot, path.dirname(config.source));
+  const projectRoot = await realpath(path.resolve(projectDir));
+  const sourceRootPath = path.resolve(projectRoot, path.dirname(config.source));
+  const sourceRoot = await realpath(sourceRootPath);
   const sourceFile = path.resolve(projectRoot, config.source);
   const outputFile = path.resolve(projectRoot, config.output);
+  if (!isInside(projectRoot, sourceRoot)) throw new Error("Configured source directory must stay inside the project directory.");
   if (!isInside(projectRoot, sourceFile)) throw new Error("Configured source file must stay inside the project directory.");
   if (!isInside(projectRoot, outputFile)) throw new Error("Configured output file must stay inside the project directory.");
   const xml = await expandIncludes(sourceFile, sourceRoot);
@@ -213,18 +217,32 @@ export async function buildProject(projectDir: string): Promise<string> {
 
   let assetsSource: string | undefined;
   if (config.assets) {
-    assetsSource = path.resolve(projectRoot, config.assets);
+    const assetsPath = path.resolve(projectRoot, config.assets);
+    assetsSource = await realpath(assetsPath);
     if (!isInside(projectRoot, assetsSource)) throw new Error("Configured assets directory must stay inside the project directory.");
     const info = await stat(assetsSource);
     if (!info.isDirectory()) throw new Error("Configured assets path must point to a directory.");
   }
 
   await mkdir(path.dirname(outputFile), { recursive: true });
+  const outputDirectory = await realpath(path.dirname(outputFile));
+  if (!isInside(projectRoot, outputDirectory)) throw new Error("Configured output directory must stay inside the project directory.");
+  try {
+    if ((await lstat(outputFile)).isSymbolicLink()) throw new Error("Configured output file must not be a symbolic link.");
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("symbolic link")) throw error;
+    if (!(error && typeof error === "object" && "code" in error && error.code === "ENOENT")) throw error;
+  }
   await writeFile(outputFile, xml, "utf8");
   if (assetsSource) {
-    const assetsTarget = path.join(path.dirname(outputFile), "assets");
+    const assetsTarget = path.join(outputDirectory, "assets");
+    if (isInside(assetsSource, assetsTarget)) {
+      throw new Error("Configured assets directory cannot contain the build output assets directory.");
+    }
     await mkdir(assetsTarget, { recursive: true });
-    await cp(assetsSource, assetsTarget, { recursive: true, force: true });
+    const actualAssetsTarget = await realpath(assetsTarget);
+    if (!isInside(projectRoot, actualAssetsTarget)) throw new Error("Build assets output must stay inside the project directory.");
+    await cp(assetsSource, actualAssetsTarget, { recursive: true, force: true });
   }
   return outputFile;
 }
