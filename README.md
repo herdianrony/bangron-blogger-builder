@@ -42,8 +42,10 @@ The compiled template is written to `dist/template.xml`. Upload it to a Blogger 
 - Reusable XML partials with `<!-- @include "components/file.xml" -->`.
 - Optional static asset copying to `dist/assets`.
 - Circular include and path traversal checks.
-- XML syntax and basic Blogger structure validation.
-- Duplicate Blogger section and widget ID detection.
+- XML syntax and Blogger document structure validation (`html`, `head`, and `body`).
+- Blogger namespace warning when `xmlns:b` is missing from the root element.
+- Required placement and attributes for `b:skin`, `b:section`, `b:widget`, and `b:includable`.
+- Duplicate section IDs, widget IDs, and includable IDs scoped to each widget.
 - Development rebuilds when template sources or configured assets change.
 
 No CSS framework is required. Tailwind, DaisyUI, Bootstrap, or plain CSS can be used independently.
@@ -54,7 +56,7 @@ See [Getting Started](docs/GETTING-STARTED.md) for configuration and validation 
 
 ## Important
 
-The validator does not emulate Blogger's server-side template engine. It cannot guarantee that every data tag, expression, widget setting, or theme behavior is accepted by Blogger. Always test generated XML on a separate Blogger test blog.
+The validator performs static XML and Blogger structure checks. It does not emulate Blogger's server-side template engine or guarantee that every data tag, expression, widget setting, or theme behavior is accepted by Blogger. Always test generated XML on a separate Blogger test blog.
 
 ## License
 
