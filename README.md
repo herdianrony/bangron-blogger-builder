@@ -4,7 +4,7 @@ A framework-independent Node.js CLI for building and validating Blogger XML temp
 
 ## Requirements
 
-- Node.js 20.11+
+- Node.js 22+
 - npm
 
 ## Install from source
