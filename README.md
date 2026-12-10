@@ -52,7 +52,8 @@ No CSS framework is required. Tailwind, DaisyUI, Bootstrap, or plain CSS can be 
 
 ## Documentation
 
-See [Getting Started](docs/GETTING-STARTED.md) for configuration and validation details.
+- [Getting Started](docs/GETTING-STARTED.md): project setup, configuration, and commands.
+- [Blogger Test-Blog Verification](docs/BLOGGER-TESTING.md): upload and runtime validation checklist.
 
 ## Important
 
