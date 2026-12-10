@@ -14,16 +14,21 @@ const parser = new XMLParser({
 });
 
 type XmlNode = Record<string, unknown>;
+type BloggerElement = { node: XmlNode; tag: string; ancestors: string[] };
 
 export async function loadConfig(projectDir: string): Promise<BuilderConfig> {
   const configPath = path.join(projectDir, "bangron.config.json");
   let raw: unknown;
   try { raw = JSON.parse(await readFile(configPath, "utf8")); }
   catch (error) { throw new Error(`Cannot read ${configPath}: ${error instanceof Error ? error.message : String(error)}`); }
-  if (!raw || typeof raw !== "object") throw new Error("bangron.config.json must contain an object.");
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("bangron.config.json must contain an object.");
   const config = raw as Record<string, unknown>;
-  if (typeof config.source !== "string" || typeof config.output !== "string") throw new Error('bangron.config.json must define string values for "source" and "output".');
-  if (config.assets !== undefined && typeof config.assets !== "string") throw new Error('"assets" must be a directory path when provided.');
+  if (typeof config.source !== "string" || !config.source.trim() || typeof config.output !== "string" || !config.output.trim()) {
+    throw new Error('bangron.config.json must define non-empty string values for "source" and "output".');
+  }
+  if (config.assets !== undefined && (typeof config.assets !== "string" || !config.assets.trim())) {
+    throw new Error('"assets" must be a non-empty directory path when provided.');
+  }
   return { source: config.source, output: config.output, ...(typeof config.assets === "string" ? { assets: config.assets } : {}) };
 }
 
@@ -35,7 +40,9 @@ function isInside(parent: string, candidate: string): boolean {
 async function expandIncludes(filePath: string, sourceRoot: string, stack: string[] = []): Promise<string> {
   const absoluteFile = path.resolve(filePath);
   if (!isInside(sourceRoot, absoluteFile)) throw new Error(`Include path escapes source directory: ${filePath}`);
-  if (stack.includes(absoluteFile)) throw new Error(`Circular include detected: ${[...stack, absoluteFile].map(x => path.relative(sourceRoot, x)).join(" -> ")}`);
+  if (stack.includes(absoluteFile)) {
+    throw new Error(`Circular include detected: ${[...stack, absoluteFile].map(x => path.relative(sourceRoot, x)).join(" -> ")}`);
+  }
   const content = await readFile(absoluteFile, "utf8");
   const pattern = /<!--\s*@include\s+["']([^"']+)["']\s*-->/g;
   let output = content;
@@ -49,26 +56,55 @@ async function expandIncludes(filePath: string, sourceRoot: string, stack: strin
   return output;
 }
 
-function collectBloggerNodes(nodes: unknown[], tagName: string, found: XmlNode[] = []): XmlNode[] {
+function getAttribute(node: XmlNode, name: string): string | undefined {
+  const attributes = node[":@"];
+  if (!attributes || typeof attributes !== "object") return undefined;
+  const value = (attributes as Record<string, unknown>)[`@_${name}`];
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return String(value);
+  return undefined;
+}
+
+function collectElements(nodes: unknown[], ancestors: string[] = [], found: BloggerElement[] = []): BloggerElement[] {
   for (const value of nodes) {
     if (!value || typeof value !== "object" || Array.isArray(value)) continue;
     const node = value as XmlNode;
-    for (const [key, child] of Object.entries(node)) {
-      if (key === ":@") continue;
-      if (key === tagName) {
-        if (Array.isArray(child)) found.push(node);
-      }
-      if (Array.isArray(child)) collectBloggerNodes(child, tagName, found);
+    for (const [tag, child] of Object.entries(node)) {
+      if (tag === ":@") continue;
+      const nextAncestors = [...ancestors, tag];
+      if (tag.startsWith("b:") && Array.isArray(child)) found.push({ node, tag, ancestors });
+      if (Array.isArray(child)) collectElements(child, nextAncestors, found);
     }
   }
   return found;
 }
 
-function getAttribute(node: XmlNode, name: string): string | undefined {
-  const attributes = node[":@"];
-  if (!attributes || typeof attributes !== "object") return undefined;
-  const value = (attributes as Record<string, unknown>)[`@_${name}`];
-  return typeof value === "string" ? value : undefined;
+function findElement(nodes: unknown[], tagName: string): XmlNode | undefined {
+  for (const value of nodes) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) continue;
+    const node = value as XmlNode;
+    if (Array.isArray(node[tagName])) return node;
+    for (const [key, child] of Object.entries(node)) {
+      if (key !== ":@" && Array.isArray(child)) {
+        const nested = findElement(child, tagName);
+        if (nested) return nested;
+      }
+    }
+  }
+  return undefined;
+}
+
+function reportDuplicateIds(elements: BloggerElement[], tag: string, errors: string[]): void {
+  const seen = new Set<string>();
+  const reported = new Set<string>();
+  for (const element of elements.filter(item => item.tag === tag)) {
+    const id = getAttribute(element.node, "id");
+    if (!id) continue;
+    if (seen.has(id) && !reported.has(id)) {
+      errors.push(`Duplicate Blogger ${tag.slice(2)} id: ${id}`);
+      reported.add(id);
+    }
+    seen.add(id);
+  }
 }
 
 export function validateBloggerXml(xml: string): ValidationResult {
@@ -87,35 +123,72 @@ export function validateBloggerXml(xml: string): ValidationResult {
     errors.push(`Unable to parse XML: ${error instanceof Error ? error.message : String(error)}`);
     return { valid: false, errors, warnings };
   }
-
   if (!Array.isArray(document)) {
     errors.push("Unable to read the XML document structure.");
     return { valid: false, errors, warnings };
   }
-  const root = document.find((node: XmlNode) => node && typeof node === "object" && Object.prototype.hasOwnProperty.call(node, "html"));
+
+  const root = document.find((node: XmlNode) => node && typeof node === "object" && Array.isArray(node.html)) as XmlNode | undefined;
   if (!root) {
     errors.push('Blogger template must have an <html> root element.');
     return { valid: false, errors, warnings };
   }
 
-  const rootChildren = (root as XmlNode).html;
-  const nodes = Array.isArray(rootChildren) ? rootChildren as unknown[] : [];
-  const skins = collectBloggerNodes(nodes, "b:skin");
-  const sections = collectBloggerNodes(nodes, "b:section");
-  const widgets = collectBloggerNodes(nodes, "b:widget");
+  const rootAttributes = root[":@"] as Record<string, unknown> | undefined;
+  if (!rootAttributes || typeof rootAttributes["@_xmlns:b"] !== "string") {
+    warnings.push("The Blogger namespace declaration (xmlns:b) was not found on the <html> element.");
+  }
+
+  const rootChildren = root.html as unknown[];
+  const head = findElement(rootChildren, "head");
+  const body = findElement(rootChildren, "body");
+  if (!head) errors.push("Blogger template is missing <head>.");
+  if (!body) errors.push("Blogger template is missing <body>.");
+
+  const elements = collectElements(rootChildren);
+  const skins = elements.filter(item => item.tag === "b:skin");
+  const sections = elements.filter(item => item.tag === "b:section");
+  const widgets = elements.filter(item => item.tag === "b:widget");
+  const includables = elements.filter(item => item.tag === "b:includable");
 
   if (skins.length === 0) errors.push("Blogger template is missing <b:skin>.");
+  if (skins.length > 1) warnings.push("Multiple <b:skin> elements were found; verify that this is intentional.");
   if (sections.length === 0) errors.push("Blogger template is missing at least one <b:section>.");
-  if (!xml.includes("xmlns:b=")) warnings.push("The Blogger namespace declaration (xmlns:b) was not found.");
 
-  for (const [tag, elements] of [["section", sections], ["widget", widgets]] as const) {
-    const ids = elements.map(element => getAttribute(element, "id")).filter((id): id is string => Boolean(id));
+  for (const section of sections) {
+    if (!getAttribute(section.node, "id")) errors.push("Every <b:section> must have a non-empty id attribute.");
+    if (!section.ancestors.includes("body")) errors.push("<b:section> must be placed inside <body>.");
+  }
+  for (const widget of widgets) {
+    if (!getAttribute(widget.node, "id")) errors.push("Every <b:widget> must have a non-empty id attribute.");
+    if (!getAttribute(widget.node, "type")) errors.push("Every <b:widget> must have a type attribute.");
+    if (!widget.ancestors.includes("b:section")) errors.push("<b:widget> must be placed inside a <b:section>.");
+  }
+  for (const includable of includables) {
+    if (!getAttribute(includable.node, "id")) errors.push("Every <b:includable> must have a non-empty id attribute.");
+    if (!includable.ancestors.includes("b:widget")) errors.push("<b:includable> must be placed inside a <b:widget>.");
+  }
+  for (const skin of skins) {
+    if (!skin.ancestors.includes("head")) errors.push("<b:skin> must be placed inside <head>.");
+  }
+
+  reportDuplicateIds(elements, "b:section", errors);
+  reportDuplicateIds(elements, "b:widget", errors);
+
+  const widgetElements = elements.filter(item => item.tag === "b:widget");
+  for (const widget of widgetElements) {
+    const widgetId = getAttribute(widget.node, "id") || "(unknown widget)";
+    const widgetIncludables = elements.filter(item =>
+      item.tag === "b:includable" &&
+      item.ancestors.includes("b:widget") &&
+      item.ancestors.lastIndexOf("b:widget") === widget.ancestors.length
+    );
+    const ids = widgetIncludables.map(item => getAttribute(item.node, "id")).filter((id): id is string => Boolean(id));
     const seen = new Set<string>();
-    const reported = new Set<string>();
     for (const id of ids) {
-      if (seen.has(id) && !reported.has(id)) {
-        errors.push(`Duplicate Blogger ${tag} id: ${id}`);
-        reported.add(id);
+      if (seen.has(id)) {
+        errors.push(`Duplicate <b:includable> id "${id}" inside widget "${widgetId}".`);
+        break;
       }
       seen.add(id);
     }
@@ -134,7 +207,7 @@ export async function buildProject(projectDir: string): Promise<string> {
   if (!isInside(projectRoot, outputFile)) throw new Error("Configured output file must stay inside the project directory.");
   const xml = await expandIncludes(sourceFile, sourceRoot);
   const result = validateBloggerXml(xml);
-  if (!result.valid) throw new Error(`Blogger template validation failed:\\n- ${result.errors.join("\\n- ")}`);
+  if (!result.valid) throw new Error(`Blogger template validation failed:\n- ${result.errors.join("\n- ")}`);
 
   let assetsSource: string | undefined;
   if (config.assets) {
