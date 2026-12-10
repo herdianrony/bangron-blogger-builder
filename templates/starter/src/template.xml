@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE html>
+<html b:version="2" class="v2" xmlns="http://www.w3.org/1999/xhtml" xmlns:b="http://www.google.com/2005/gml/b" xmlns:data="http://www.google.com/2005/gml/data" xmlns:expr="http://www.google.com/2005/gml/expr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title><data:blog.pageTitle/></title>
+    <!-- @include "components/head.xml" -->
+  </head>
+  <body>
+    <header class="site-header"><a expr:href="data:blog.homepageUrl"><data:blog.title/></a></header>
+    <main>
+      <b:section id="main" class="main" maxwidgets="1" showaddelement="no">
+        <b:widget id="HTML1" locked="false" title="Welcome" type="HTML" version="2" visible="true">
+          <b:widget-settings><b:widget-setting name="content">Edit this welcome widget from Blogger Layout.</b:widget-setting></b:widget-settings>
+          <b:includable id="main"><div class="widget-content"><data:content/></div></b:includable>
+        </b:widget>
+      </b:section>
+    </main>
+  </body>
+</html>

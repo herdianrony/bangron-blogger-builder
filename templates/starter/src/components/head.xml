@@ -1,0 +1,7 @@
+  <b:skin><![CDATA[
+    /* Add your template styles here. */
+    :root { color-scheme: light; }
+    body { margin: 0; font-family: Arial, sans-serif; }
+    .site-header { padding: 1.5rem; border-bottom: 1px solid #e5e7eb; }
+    main { max-width: 72rem; margin: 0 auto; padding: 1.5rem; }
+  ]]></b:skin>
