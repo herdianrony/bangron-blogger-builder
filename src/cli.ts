@@ -51,8 +51,32 @@ program.command("dev").description("Build once and rebuild when source files cha
     await runBuild();
     const watchPaths = [sourceDir];
     if (config.assets) watchPaths.push(path.resolve(root, config.assets));
+    const outputFile = path.resolve(root, config.output);
+    const ignoredPaths = [outputFile, path.join(path.dirname(outputFile), "assets")];
+    let debounceTimer: NodeJS.Timeout | undefined;
+    let buildRunning = false;
+    let rebuildPending = false;
+
+    const scheduleBuild = () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        if (buildRunning) {
+          rebuildPending = true;
+          return;
+        }
+        buildRunning = true;
+        void runBuild().finally(() => {
+          buildRunning = false;
+          if (rebuildPending) {
+            rebuildPending = false;
+            scheduleBuild();
+          }
+        });
+      }, 120);
+    };
+
     console.log(`Watching ${watchPaths.join(", ")} (Ctrl+C to stop)...`);
-    chokidar.watch(watchPaths, { ignoreInitial: true }).on("all", () => void runBuild());
+    chokidar.watch(watchPaths, { ignoreInitial: true, ignored: ignoredPaths }).on("all", scheduleBuild);
   });
 
 program.showHelpAfterError();
