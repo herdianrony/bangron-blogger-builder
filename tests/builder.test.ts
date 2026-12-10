@@ -8,7 +8,7 @@ const valid = `<?xml version="1.0"?>
 <!DOCTYPE html>
 <html b:version="2" xmlns="http://www.w3.org/1999/xhtml" xmlns:b="http://www.google.com/2005/gml/b" xmlns:data="http://www.google.com/2005/gml/data" xmlns:expr="http://www.google.com/2005/gml/expr">
   <head><b:skin><![CDATA[body { margin: 0; }]]></b:skin></head>
-  <body><b:section id="main" class="main"><b:widget id="HTML1" type="HTML" version="2"><b:includable id="main"><data:content/></b:includable></b:widget></b:section></body>
+  <body><b:section id="main"><b:widget id="Blog1" type="Blog" version="2"><b:includable id="main"><data:post.title/></b:includable></b:widget></b:section></body>
 </html>`;
 const temporaryDirectories: string[] = [];
 
@@ -49,7 +49,7 @@ describe("validateBloggerXml", () => {
   it("rejects duplicate section and widget IDs in parsed elements", () => {
     const xml = `<html xmlns:b="urn:blogger"><head><b:skin/></head><body>
       <b:section id="main"/><b:section id='main'/>
-      <b:section id="sidebar"><b:widget id="HTML1"/><b:widget id='HTML1'/></b:section>
+      <b:section id="sidebar"><b:widget id="HTML1" type="HTML"/><b:widget id='HTML1' type="HTML"/></b:section>
     </body></html>`;
     const result = validateBloggerXml(xml);
     expect(result.errors).toContain("Duplicate Blogger section id: main");
@@ -78,11 +78,11 @@ describe("validateBloggerXml", () => {
 
   it("validates required section, widget, and includable attributes", () => {
     const xml = `<html xmlns:b="urn:blogger"><head><b:skin/></head><body>
-      <b:section><b:widget id="HTML1"><b:includable/></b:widget></b:section>
+      <b:section><b:widget id="HTML1" type="HTML"><b:includable/></b:widget></b:section>
     </body></html>`;
     const result = validateBloggerXml(xml);
     expect(result.errors).toContain("Every <b:section> must have a non-empty id attribute.");
-    expect(result.errors).toContain("Every <b:widget> must have a type attribute.");
+    expect(result.errors).toContain("Every <b:widget> must have a non-empty id attribute.");
     expect(result.errors).toContain("Every <b:includable> must have a non-empty id attribute.");
   });
 
@@ -114,6 +114,17 @@ describe("validateBloggerXml", () => {
       </b:section>
     </body></html>`;
     expect(validateBloggerXml(xml).errors).toContain('Duplicate <b:includable> id "main" inside widget "HTML1".');
+  });
+});
+
+describe("starter template", () => {
+  it("includes a Blogger Blog widget so posts and pages have a rendering surface", async () => {
+    const template = await readFile(new URL("../templates/starter/src/template.xml", import.meta.url), "utf8");
+    expect(template).toContain("id='Blog1'");
+    expect(template).toContain("type='Blog'");
+    expect(template).toContain("<data:post.body/>");
+    expect(template).toContain("data:olderPageUrl");
+    expect(validateBloggerXml(template).valid).toBe(true);
   });
 });
 
