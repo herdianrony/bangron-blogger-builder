@@ -149,4 +149,13 @@ describe("buildProject", () => {
     }));
     await expect(buildProject(root)).rejects.toThrow("cannot contain the build output assets directory");
   });
+
+  it("keeps generated XML outside the source directory", async () => {
+    const root = await makeProject();
+    await writeFile(path.join(root, "bangron.config.json"), JSON.stringify({
+      source: "src/template.xml",
+      output: "src/generated.xml"
+    }));
+    await expect(buildProject(root)).rejects.toThrow("must be outside the source directory");
+  });
 });
