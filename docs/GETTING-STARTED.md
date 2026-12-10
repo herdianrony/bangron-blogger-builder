@@ -4,7 +4,7 @@ Bangron Blogger Builder is a Node.js CLI for building Blogger XML templates. It 
 
 ## Requirements
 
-- Node.js 20.11 or newer
+- Node.js 22 or newer
 - npm
 
 ## Install from source
