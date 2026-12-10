@@ -127,6 +127,15 @@ describe("starter template", () => {
     expect(template).toContain("type='Blog'");
     expect(template).toContain("<data:post.body/>");
     expect(template).toContain("data:olderPageUrl");
+    expect(template).toContain("id='Header1'");
+    expect(template).toContain("id='BlogSearch1'");
+    expect(template).toContain("id='PageList1'");
+    expect(template).toContain("id='PopularPosts1'");
+    expect(template).toContain("id='Label1'");
+    expect(template).toContain("id='Attribution1'");
+    expect(template).toContain("property='og:title'");
+    expect(headPartial).toContain("<b:template-skin>");
+    expect(headPartial).toContain("$(main.color)");
     expect(validateBloggerXml(builtTemplate).errors).toEqual([]);
   });
 });
