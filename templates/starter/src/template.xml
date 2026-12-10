@@ -1,79 +1,155 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE html>
-<html b:css='false' b:defaultwidgetversion='2' b:layoutsVersion='3' b:version='2'
-      class='v2' expr:dir='data:blog.languageDirection' expr:lang='data:blog.locale'
+<html b:css='false' b:defaultwidgetversion='2' b:layoutsVersion='3' b:responsive='true' b:version='2'
+      expr:dir='data:blog.languageDirection' expr:lang='data:blog.locale'
       xmlns='http://www.w3.org/1999/xhtml'
       xmlns:b='http://www.google.com/2005/gml/b'
       xmlns:data='http://www.google.com/2005/gml/data'
       xmlns:expr='http://www.google.com/2005/gml/expr'>
-  <head>
-    <meta charset='UTF-8'/>
-    <meta content='width=device-width, initial-scale=1' name='viewport'/>
-    <title><data:blog.pageTitle/></title>
-    <!-- @include "components/head.xml" -->
-  </head>
-  <body>
-    <header class='site-header'>
-      <div class='site-header-inner'>
-        <a class='site-title' expr:href='data:blog.homepageUrl'><data:blog.title/></a>
-        <p class='site-description'><data:blog.description/></p>
+<head>
+  <meta content='width=device-width, initial-scale=1' name='viewport'/>
+  <meta charset='UTF-8'/>
+  <title><data:view.title.escaped/></title>
+  <b:include data='blog' name='all-head-content'/>
+  <meta expr:content='data:view.description.escaped' name='description'/>
+  <meta expr:content='data:view.title.escaped' property='og:title'/>
+  <meta expr:content='data:view.description.escaped' property='og:description'/>
+  <meta expr:content='data:view.url.canonical' property='og:url'/>
+  <meta expr:content='data:blog.title' property='og:site_name'/>
+  <b:if cond='data:view.isSingleItem'>
+    <meta content='article' property='og:type'/>
+    <b:if cond='data:view.featuredImage'>
+      <meta expr:content='resizeImage(data:view.featuredImage, 1200)' property='og:image'/>
+    </b:if>
+  <b:else/>
+    <meta content='website' property='og:type'/>
+  </b:if>
+  <!-- @include "components/head.xml" -->
+</head>
+<body>
+  <header class='site-header'>
+    <div class='container header-inner'>
+      <div class='header-brand'>
+        <b:section id='header-section' maxwidgets='1' showaddelement='no'>
+          <b:widget id='Header1' locked='true' title='Header' type='Header' version='2'/>
+        </b:section>
       </div>
-    </header>
+      <div class='header-search'>
+        <b:section id='search-section' maxwidgets='1' showaddelement='no'>
+          <b:widget id='BlogSearch1' locked='true' title='Cari Artikel' type='BlogSearch' version='2'/>
+        </b:section>
+      </div>
+    </div>
+  </header>
 
-    <main class='site-main'>
-      <b:section id='main' class='main' maxwidgets='1' showaddelement='no'>
-        <b:widget id='Blog1' locked='true' title='Blog Posts' type='Blog' version='2' visible='true'>
+  <nav class='site-nav' aria-label='Navigasi utama'>
+    <div class='container'>
+      <b:section id='nav-section' maxwidgets='1' showaddelement='no'>
+        <b:widget id='PageList1' locked='true' title='Menu Navigasi' type='PageList' version='2'>
+          <b:includable id='main'>
+            <ul class='nav-list'>
+              <li><a expr:href='data:blog.homepageUrl'>Beranda</a></li>
+              <b:loop values='data:links' var='link'>
+                <li><a expr:href='data:link.href'><data:link.title/></a></li>
+              </b:loop>
+            </ul>
+          </b:includable>
+        </b:widget>
+      </b:section>
+    </div>
+  </nav>
+
+  <div class='container content-wrapper'>
+    <main class='content-main'>
+      <b:section id='main-section' class='main' showaddelement='no'>
+        <b:widget id='Blog1' locked='true' title='Postingan Blog' type='Blog' version='2'>
           <b:includable id='main' var='top'>
             <b:if cond='data:posts'>
               <div class='blog-posts hfeed'>
                 <b:loop values='data:posts' var='post'>
-                  <article class='post hentry'>
-                    <header class='post-header'>
-                      <h2 class='post-title entry-title'>
-                        <a expr:href='data:post.url'><data:post.title/></a>
-                      </h2>
-                      <p class='post-meta'>
-                        <time class='published' expr:datetime='data:post.timestampISO8601'><data:post.timestamp/></time>
-                      </p>
-                    </header>
-                    <b:if cond='data:blog.pageType == "item"'>
+                  <b:if cond='data:view.isSingleItem'>
+                    <article class='single-post hentry'>
+                      <h1 class='post-title entry-title'><data:post.title/></h1>
+                      <div class='post-meta'>
+                        <span>Ditulis oleh <strong><data:post.author.name/></strong></span>
+                        <span aria-hidden='true'>·</span>
+                        <time expr:datetime='data:post.timestampISO8601'><data:post.date/></time>
+                      </div>
                       <div class='post-body entry-content'><data:post.body/></div>
-                    <b:else/>
-                      <div class='post-snippet'><data:post.snippet/></div>
-                      <a class='read-more' expr:href='data:post.url'>Baca selengkapnya</a>
-                    </b:if>
-                    <b:if cond='data:post.labels'>
-                      <footer class='post-footer'>
-                        <b:loop values='data:post.labels' var='label'>
-                          <a class='post-label' expr:href='data:label.url'><data:label.name/></a>
-                        </b:loop>
-                      </footer>
-                    </b:if>
-                  </article>
+                      <b:if cond='data:post.labels'>
+                        <div class='post-labels'>
+                          <b:loop values='data:post.labels' var='label'>
+                            <a class='post-label' expr:href='data:label.url'><data:label.name/></a>
+                          </b:loop>
+                        </div>
+                      </b:if>
+                      <b:if cond='data:view.isPost'>
+                        <div class='share-buttons'>
+                          <span class='share-title'>Bagikan:</span>
+                          <a class='share-btn share-wa' expr:href='&quot;https://api.whatsapp.com/send?text=&quot; + data:post.title + &quot;%20&quot; + data:post.url' rel='noopener noreferrer' target='_blank'>WhatsApp</a>
+                          <a class='share-btn share-fb' expr:href='&quot;https://www.facebook.com/sharer/sharer.php?u=&quot; + data:post.url' rel='noopener noreferrer' target='_blank'>Facebook</a>
+                          <a class='share-btn share-x' expr:href='&quot;https://twitter.com/intent/tweet?text=&quot; + data:post.title + &quot;&amp;url=&quot; + data:post.url' rel='noopener noreferrer' target='_blank'>X</a>
+                        </div>
+                      </b:if>
+                      <b:if cond='data:post.allowComments'>
+                        <div class='comments-area'>
+                          <b:include data='post' name='threadedComments'/>
+                        </div>
+                      </b:if>
+                    </article>
+                  <b:else/>
+                    <article class='post-card hentry'>
+                      <b:if cond='data:post.featuredImage'>
+                        <a class='post-thumb' expr:href='data:post.url'>
+                          <img expr:alt='data:post.title' expr:src='resizeImage(data:post.featuredImage, 480)'/>
+                        </a>
+                      </b:if>
+                      <div class='post-info'>
+                        <h2 class='post-title entry-title'><a expr:href='data:post.url'><data:post.title/></a></h2>
+                        <div class='post-meta'>
+                          <time expr:datetime='data:post.timestampISO8601'><data:post.date/></time>
+                          <span aria-hidden='true'>·</span>
+                          <span><data:post.author.name/></span>
+                        </div>
+                        <p class='post-snippet'><b:eval expr='snippet(data:post.body, { length: 180, links: false, linebreaks: false })'/></p>
+                        <a class='read-more' expr:href='data:post.url'>Baca selengkapnya <span aria-hidden='true'>→</span></a>
+                      </div>
+                    </article>
+                  </b:if>
                 </b:loop>
               </div>
-              <nav class='blog-pager'>
-                <b:if cond='data:newerPageUrl'>
-                  <a class='newer-link' expr:href='data:newerPageUrl'>Posting Lebih Baru</a>
-                </b:if>
-                <b:if cond='data:olderPageUrl'>
-                  <a class='older-link' expr:href='data:olderPageUrl'>Posting Lebih Lama</a>
-                </b:if>
-              </nav>
+              <b:if cond='!data:view.isSingleItem'>
+                <nav class='blog-pager' aria-label='Navigasi postingan'>
+                  <b:if cond='data:newerPageUrl'>
+                    <a class='pager-link newer-link' expr:href='data:newerPageUrl'>← Postingan lebih baru</a>
+                  </b:if>
+                  <b:if cond='data:olderPageUrl'>
+                    <a class='pager-link older-link' expr:href='data:olderPageUrl'>Postingan lebih lama →</a>
+                  </b:if>
+                </nav>
+              </b:if>
             <b:else/>
-              <p class='empty-state'>Belum ada postingan. Buat postingan pertama melalui dashboard Blogger.</p>
+              <p class='empty-state'>Belum ada postingan.</p>
             </b:if>
           </b:includable>
         </b:widget>
       </b:section>
-
-      <aside class='site-sidebar'>
-        <b:section id='sidebar' class='sidebar' maxwidgets='5' showaddelement='yes'/>
-      </aside>
     </main>
 
-    <footer class='site-footer'>
-      <p>Powered by Blogger</p>
-    </footer>
-  </body>
+    <aside class='content-sidebar'>
+      <b:section id='sidebar-section' class='sidebar' showaddelement='yes'>
+        <b:widget id='PopularPosts1' locked='false' title='Artikel Populer' type='PopularPosts' version='2'/>
+        <b:widget id='Label1' locked='false' title='Kategori' type='Label' version='2'/>
+      </b:section>
+    </aside>
+  </div>
+
+  <footer class='site-footer'>
+    <div class='container footer-inner'>
+      <b:section id='footer-section' showaddelement='yes'>
+        <b:widget id='Attribution1' locked='false' title='' type='Attribution' version='2'/>
+      </b:section>
+    </div>
+  </footer>
+</body>
 </html>
