@@ -121,11 +121,13 @@ describe("validateBloggerXml", () => {
 describe("starter template", () => {
   it("includes a Blogger Blog widget so posts and pages have a rendering surface", async () => {
     const template = await readFile(new URL("../templates/starter/src/template.xml", import.meta.url), "utf8");
+    const headPartial = await readFile(new URL("../templates/starter/src/components/head.xml", import.meta.url), "utf8");
+    const builtTemplate = template.replace('<!-- @include "components/head.xml" -->', headPartial);
     expect(template).toContain("id='Blog1'");
     expect(template).toContain("type='Blog'");
     expect(template).toContain("<data:post.body/>");
     expect(template).toContain("data:olderPageUrl");
-    expect(validateBloggerXml(template).errors).toEqual([]);
+    expect(validateBloggerXml(builtTemplate).errors).toEqual([]);
   });
 });
 
