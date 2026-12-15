@@ -1,70 +1,35 @@
-import type { TemplateProject } from './bloggerEngine';
+import { DEFAULT_STYLING_HEAD, type TemplateProject } from './bloggerEngine';
 
 export const TEMPLATE_PRESETS: TemplateProject[] = [
   {
     id: 'minimal-journal',
     name: 'Minimal Journal',
     author: 'Bangron Toolkit',
-    description: 'Clean single-column editorial Blogger layout with semantic Header, Blog, and Footer sections.',
+    description: 'Clean single-column editorial Blogger layout styled with daisyUI 5 and Tailwind CSS v4.',
     layoutsVersion: '3',
-    headMarkup: `<link href='https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,500;0,700;1,400&amp;display=swap' rel='stylesheet'/>`,
+    daisyTheme: 'light',
+    headMarkup: DEFAULT_STYLING_HEAD,
     variables: [
-      {
-        name: 'body.background',
-        description: 'Page Background Color',
-        type: 'color',
-        defaultValue: '#ffffff',
-        value: '#ffffff',
-      },
-      {
-        name: 'body.text.color',
-        description: 'Primary Ink Color',
-        type: 'color',
-        defaultValue: '#0f172a',
-        value: '#0f172a',
-      },
-      {
-        name: 'accent.color',
-        description: 'Link and Accent Color',
-        type: 'color',
-        defaultValue: '#1d4ed8',
-        value: '#1d4ed8',
-      },
       {
         name: 'content.width',
         description: 'Reading Measure Width',
         type: 'length',
-        defaultValue: '740px',
-        value: '740px',
+        defaultValue: '760px',
+        value: '760px',
+      },
+      {
+        name: 'accent.color',
+        description: 'Link Accent Override',
+        type: 'color',
+        defaultValue: '#1d4ed8',
+        value: '#1d4ed8',
       },
     ],
-    skinCss: `body {
-  margin: 0;
-  background: $(body.background);
-  color: $(body.text.color);
-  font-family: system-ui, -apple-system, sans-serif;
-  line-height: 1.65;
-}
-.site-shell {
+    skinCss: `.site-shell {
   max-width: $(content.width);
-  margin: 0 auto;
-  padding: 2.5rem 1.5rem;
 }
-a {
+.prose-link {
   color: $(accent.color);
-  text-decoration: none;
-}
-a:hover {
-  text-decoration: underline;
-}
-.post-card {
-  padding: 2rem 0;
-  border-bottom: 1px solid #e2e8f0;
-}
-.post-title {
-  margin: 0 0 0.5rem;
-  font-size: 1.75rem;
-  line-height: 1.25;
 }`,
     sections: [
       {
@@ -81,12 +46,12 @@ a:hover {
             includables: [
               {
                 id: 'main',
-                content: `<header class='site-header'>
-  <h1 class='site-title'>
-    <a expr:href='data:blog.homepageUrl'><data:title/></a>
+                content: `<header class='border-b border-base-300 pb-6 mb-8'>
+  <h1 class='text-3xl font-bold tracking-tight'>
+    <a class='link link-hover' expr:href='data:blog.homepageUrl'><data:title/></a>
   </h1>
   <b:if cond='data:description'>
-    <p class='site-tagline'><data:description/></p>
+    <p class='mt-2 text-base-content/70 text-sm'><data:description/></p>
   </b:if>
 </header>`,
               },
@@ -107,7 +72,7 @@ a:hover {
             includables: [
               {
                 id: 'main',
-                content: `<main class='posts-feed'>
+                content: `<main class='space-y-6'>
   <b:loop values='data:posts' var='post'>
     <b:include data='post' name='postCard'/>
   </b:loop>
@@ -116,12 +81,14 @@ a:hover {
               {
                 id: 'postCard',
                 varName: 'post',
-                content: `<article class='post-card'>
-  <h2 class='post-title'>
-    <a expr:href='data:post.url'><data:post.title/></a>
-  </h2>
-  <div class='post-meta'><data:post.timestamp/></div>
-  <div class='post-body'><data:post.body/></div>
+                content: `<article class='card bg-base-100 border border-base-300 shadow-xs'>
+  <div class='card-body'>
+    <div class='text-xs text-base-content/60'><data:post.timestamp/></div>
+    <h2 class='card-title text-xl'>
+      <a class='prose-link hover:underline' expr:href='data:post.url'><data:post.title/></a>
+    </h2>
+    <div class='text-sm text-base-content/80 leading-relaxed'><data:post.body/></div>
+  </div>
 </article>`,
               },
             ],
@@ -141,7 +108,7 @@ a:hover {
             includables: [
               {
                 id: 'main',
-                content: `<footer class='site-footer'>
+                content: `<footer class='footer footer-center pt-8 mt-10 border-t border-base-300 text-xs text-base-content/60'>
   <p><data:copyright/></p>
 </footer>`,
               },
@@ -155,42 +122,21 @@ a:hover {
     id: 'editorial-magazine',
     name: 'Editorial Magazine Grid',
     author: 'Bangron Toolkit',
-    description: 'Two-column publication layout with navigation bar, main feed, and sidebar gadget rail.',
+    description: 'Two-column publication layout using daisyUI 5 navbar, cards, and sidebar gadgets.',
     layoutsVersion: '3',
-    headMarkup: `<meta content='summary_large_image' name='twitter:card'/>`,
+    daisyTheme: 'corporate',
+    headMarkup: `${DEFAULT_STYLING_HEAD}
+<meta content='summary_large_image' name='twitter:card'/>`,
     variables: [
-      {
-        name: 'surface.bg',
-        description: 'Canvas Background',
-        type: 'color',
-        defaultValue: '#f8fafc',
-        value: '#f8fafc',
-      },
-      {
-        name: 'brand.primary',
-        description: 'Primary Brand Accent',
-        type: 'color',
-        defaultValue: '#0f766e',
-        value: '#0f766e',
-      },
       {
         name: 'grid.gap',
         description: 'Column Gap',
         type: 'length',
-        defaultValue: '2rem',
-        value: '2rem',
+        defaultValue: '1.5rem',
+        value: '1.5rem',
       },
     ],
-    skinCss: `body {
-  margin: 0;
-  background: $(surface.bg);
-  color: #1e293b;
-  font-family: system-ui, sans-serif;
-}
-.site-shell {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 2rem 1.5rem;
+    skinCss: `.site-shell {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
   gap: $(grid.gap);
@@ -198,15 +144,10 @@ a:hover {
 #header, #nav {
   grid-column: 1 / -1;
 }
-.nav-links {
-  display: flex;
-  gap: 1.25rem;
-  list-style: none;
-  padding: 0;
-}
-.nav-links a {
-  color: $(brand.primary);
-  font-weight: 600;
+@media (max-width: 768px) {
+  .site-shell {
+    grid-template-columns: 1fr;
+  }
 }`,
     sections: [
       {
@@ -223,8 +164,13 @@ a:hover {
             includables: [
               {
                 id: 'main',
-                content: `<header class='masthead'>
-  <h1><a expr:href='data:blog.homepageUrl'><data:title/></a></h1>
+                content: `<header class='navbar bg-base-100 border border-base-300 rounded-box px-5 py-4'>
+  <div>
+    <h1 class='text-2xl font-bold'><a expr:href='data:blog.homepageUrl'><data:title/></a></h1>
+    <b:if cond='data:description'>
+      <p class='text-xs text-base-content/70 mt-0.5'><data:description/></p>
+    </b:if>
+  </div>
 </header>`,
               },
             ],
@@ -244,10 +190,10 @@ a:hover {
             includables: [
               {
                 id: 'main',
-                content: `<nav aria-label='Primary'>
-  <ul class='nav-links'>
+                content: `<nav aria-label='Primary' class='bg-base-100 border border-base-300 rounded-box px-2'>
+  <ul class='menu menu-horizontal flex-wrap gap-1'>
     <b:loop values='data:links' var='link'>
-      <li><a expr:href='data:link.href'><data:link.title/></a></li>
+      <li><a class='font-medium' expr:href='data:link.href'><data:link.title/></a></li>
     </b:loop>
   </ul>
 </nav>`,
@@ -269,11 +215,15 @@ a:hover {
             includables: [
               {
                 id: 'main',
-                content: `<main>
+                content: `<main class='space-y-4'>
   <b:loop values='data:posts' var='post'>
-    <article class='article-item'>
-      <h2><a expr:href='data:post.url'><data:post.title/></a></h2>
-      <div><data:post.snippet/></div>
+    <article class='card bg-base-100 border border-base-300'>
+      <div class='card-body'>
+        <h2 class='card-title text-lg'>
+          <a class='link link-hover' expr:href='data:post.url'><data:post.title/></a>
+        </h2>
+        <p class='text-sm text-base-content/75'><data:post.snippet/></p>
+      </div>
     </article>
   </b:loop>
 </main>`,
@@ -295,13 +245,15 @@ a:hover {
             includables: [
               {
                 id: 'main',
-                content: `<aside class='widget-popular'>
-  <h3><data:title/></h3>
-  <ul>
-    <b:loop values='data:posts' var='post'>
-      <li><a expr:href='data:post.href'><data:post.title/></a></li>
-    </b:loop>
-  </ul>
+                content: `<aside class='card bg-base-100 border border-base-300 mb-4'>
+  <div class='card-body p-4'>
+    <h3 class='font-semibold text-sm mb-2'><data:title/></h3>
+    <ul class='menu menu-sm p-0 gap-1'>
+      <b:loop values='data:posts' var='post'>
+        <li><a expr:href='data:post.href'><data:post.title/></a></li>
+      </b:loop>
+    </ul>
+  </div>
 </aside>`,
               },
             ],
@@ -314,12 +266,219 @@ a:hover {
             includables: [
               {
                 id: 'main',
-                content: `<aside class='widget-labels'>
-  <h3><data:title/></h3>
-  <b:loop values='data:labels' var='label'>
-    <a expr:href='data:label.url'><data:label.name/></a>
-  </b:loop>
+                content: `<aside class='card bg-base-100 border border-base-300'>
+  <div class='card-body p-4'>
+    <h3 class='font-semibold text-sm mb-2'><data:title/></h3>
+    <div class='flex flex-wrap gap-1.5'>
+      <b:loop values='data:labels' var='label'>
+        <a class='btn btn-xs btn-outline' expr:href='data:label.url'><data:label.name/></a>
+      </b:loop>
+    </div>
+  </div>
 </aside>`,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'toko-online',
+    name: 'Toko Online (Katalog + WhatsApp)',
+    author: 'Bangron Toolkit',
+    description: 'Template storefront Blogger v3 memakai daisyUI 5 & Tailwind v4 dengan grid produk dan tombol order WhatsApp.',
+    layoutsVersion: '3',
+    daisyTheme: 'light',
+    headMarkup: `${DEFAULT_STYLING_HEAD}
+<link expr:href='data:blog.canonicalUrl' rel='canonical'/>
+<meta expr:content='data:blog.pageTitle' property='og:title'/>`,
+    variables: [
+      {
+        name: 'store.accent',
+        description: 'Aksen Link Toko',
+        type: 'color',
+        defaultValue: '#1d4ed8',
+        value: '#1d4ed8',
+      },
+    ],
+    skinCss: `.store-link {
+  color: $(store.accent);
+}`,
+    sections: [
+      {
+        id: 'header',
+        className: 'store-header-section',
+        showaddelement: 'no',
+        maxwidgets: '1',
+        widgets: [
+          {
+            id: 'Header1',
+            type: 'Header',
+            title: 'Identitas Toko',
+            locked: true,
+            includables: [
+              {
+                id: 'main',
+                content: `<header class='navbar bg-base-100 border border-base-300 rounded-box px-5 py-3 mb-4'>
+  <div class='flex-1'>
+    <h1 class='text-xl font-bold'>
+      <a class='link link-hover' expr:href='data:blog.homepageUrl'><data:title/></a>
+    </h1>
+    <b:if cond='data:description'>
+      <p class='text-xs text-base-content/70 mt-0.5'><data:description/></p>
+    </b:if>
+  </div>
+</header>`,
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'nav',
+        className: 'store-nav-section',
+        showaddelement: 'yes',
+        widgets: [
+          {
+            id: 'PageList1',
+            type: 'PageList',
+            title: 'Menu Toko',
+            locked: false,
+            includables: [
+              {
+                id: 'main',
+                content: `<nav aria-label='Menu Toko' class='mb-4'>
+  <ul class='menu menu-horizontal bg-base-100 border border-base-300 rounded-box w-full px-2'>
+    <b:loop values='data:links' var='link'>
+      <li><a class='font-medium text-sm' expr:href='data:link.href'><data:link.title/></a></li>
+    </b:loop>
+  </ul>
+</nav>`,
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'promo',
+        className: 'store-promo-section',
+        showaddelement: 'yes',
+        widgets: [
+          {
+            id: 'HTML1',
+            type: 'HTML',
+            title: 'Info Pengiriman',
+            locked: false,
+            includables: [
+              {
+                id: 'main',
+                content: `<section class='alert bg-base-100 border border-base-300 mb-6'>
+  <div>
+    <h2 class='font-bold text-base'>Katalog Produk Pilihan</h2>
+    <p class='text-xs text-base-content/75 mt-0.5'>Klik produk untuk melihat detail atau pesan langsung lewat WhatsApp tanpa perlu membuat akun.</p>
+  </div>
+</section>`,
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'main',
+        className: 'store-catalog-section',
+        showaddelement: 'yes',
+        widgets: [
+          {
+            id: 'Blog1',
+            type: 'Blog',
+            title: 'Katalog Produk',
+            locked: true,
+            includables: [
+              {
+                id: 'main',
+                content: `<main>
+  <b:if cond='data:blog.pageType == "item"'>
+    <b:loop values='data:posts' var='post'>
+      <b:include data='post' name='productDetail'/>
+    </b:loop>
+  <b:else/>
+    <div class='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5'>
+      <b:loop values='data:posts' var='post'>
+        <b:include data='post' name='productCard'/>
+      </b:loop>
+    </div>
+  </b:if>
+</main>`,
+              },
+              {
+                id: 'productCard',
+                varName: 'post',
+                content: `<article class='card bg-base-100 border border-base-300 shadow-xs overflow-hidden'>
+  <b:if cond='data:post.firstImageUrl'>
+    <figure>
+      <a class='w-full block' expr:href='data:post.url'>
+        <img class='w-full aspect-10/7 object-cover bg-base-200' expr:alt='data:post.title' expr:src='data:post.firstImageUrl'/>
+      </a>
+    </figure>
+  </b:if>
+  <div class='card-body p-4 gap-2'>
+    <div class='flex flex-wrap gap-1.5 text-xs text-base-content/60'>
+      <b:loop values='data:post.labels' var='label'>
+        <span><data:label.name/></span>
+      </b:loop>
+    </div>
+    <h2 class='card-title text-base leading-snug'>
+      <a class='hover:underline' expr:href='data:post.url'><data:post.title/></a>
+    </h2>
+    <p class='text-xs text-base-content/75 flex-1'><data:post.snippet/></p>
+    <div class='card-actions grid grid-cols-2 gap-2 pt-2'>
+      <a class='btn btn-sm btn-outline' expr:href='data:post.url'>Detail</a>
+      <a class='btn btn-sm btn-success text-white' expr:href='"https://wa.me/6281234567890?text=Halo, saya ingin memesan: " + data:post.title' rel='noopener' target='_blank'>Pesan WA</a>
+    </div>
+  </div>
+</article>`,
+              },
+              {
+                id: 'productDetail',
+                varName: 'post',
+                content: `<article class='card bg-base-100 border border-base-300 p-6 space-y-4'>
+  <div class='breadcrumbs text-xs'>
+    <ul>
+      <li><a class='store-link' expr:href='data:blog.homepageUrl'>Katalog</a></li>
+      <li><data:post.title/></li>
+    </ul>
+  </div>
+  <h1 class='text-2xl font-bold'><data:post.title/></h1>
+  <b:if cond='data:post.firstImageUrl'>
+    <img class='w-full max-w-md rounded-box border border-base-300' expr:alt='data:post.title' expr:src='data:post.firstImageUrl'/>
+  </b:if>
+  <div class='text-sm text-base-content/85 space-y-2'><data:post.body/></div>
+  <div class='pt-2'>
+    <a class='btn btn-success text-white' expr:href='"https://wa.me/6281234567890?text=Halo, saya ingin memesan: " + data:post.title' rel='noopener' target='_blank'>Order Sekarang via WhatsApp</a>
+  </div>
+</article>`,
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'footer',
+        className: 'store-footer-section',
+        showaddelement: 'yes',
+        widgets: [
+          {
+            id: 'Attribution1',
+            type: 'Attribution',
+            title: 'Footer Toko',
+            locked: false,
+            includables: [
+              {
+                id: 'main',
+                content: `<footer class='footer footer-center pt-6 mt-10 border-t border-base-300 text-xs text-base-content/60'>
+  <p><data:copyright/></p>
+</footer>`,
               },
             ],
           },

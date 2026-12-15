@@ -28,12 +28,17 @@ export interface BloggerSection {
   widgets: BloggerWidget[];
 }
 
+export const DEFAULT_STYLING_HEAD = `<link href='https://cdn.jsdelivr.net/npm/daisyui@5' rel='stylesheet' type='text/css'/>
+<script src='https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4'></script>
+<link href='https://cdn.jsdelivr.net/npm/daisyui@5/themes.css' rel='stylesheet' type='text/css'/>`;
+
 export interface TemplateProject {
   id: string;
   name: string;
   author: string;
   description: string;
   layoutsVersion: '2' | '3';
+  daisyTheme?: string;
   headMarkup: string;
   variables: SkinVariable[];
   skinCss: string;
@@ -209,13 +214,17 @@ export function compileBloggerXml(
     .map((line) => `  ${line}`)
     .join('\n');
 
+  const themeAttr = project.daisyTheme
+    ? ` data-theme='${escapeXmlAttr(project.daisyTheme)}'`
+    : '';
+
   const parts: string[] = [];
   if (options.includeXmlDeclaration) {
     parts.push(`<?xml version="1.0" encoding="UTF-8" ?>`);
   }
   parts.push(`<!DOCTYPE html>`);
   parts.push(
-    `<html b:css='false' b:defaultwidgetversion='2' b:layoutsVersion='${project.layoutsVersion}' b:responsive='true' b:templateVersion='1.3.0' expr:dir='data:blog.languageDirection' xmlns='http://www.w3.org/1999/xhtml' xmlns:b='http://www.google.com/2005/gml/b' xmlns:data='http://www.google.com/2005/gml/data' xmlns:expr='http://www.google.com/2005/gml/expr'>`
+    `<html b:css='false' b:defaultwidgetversion='2' b:layoutsVersion='${project.layoutsVersion}' b:responsive='true' b:templateVersion='1.3.0'${themeAttr} expr:dir='data:blog.languageDirection' xmlns='http://www.w3.org/1999/xhtml' xmlns:b='http://www.google.com/2005/gml/b' xmlns:data='http://www.google.com/2005/gml/data' xmlns:expr='http://www.google.com/2005/gml/expr'>`
   );
   parts.push(`<head>`);
   parts.push(`  <meta charset='utf-8'/>`);
@@ -231,7 +240,7 @@ export function compileBloggerXml(
   if (!options.stripHtmlComments) {
     parts.push(`  <!-- Built with Bangron Blogger Builder: ${escapeXmlAttr(project.name)} -->`);
   }
-  parts.push(`  <div class='site-shell'>`);
+  parts.push(`  <div class='site-shell max-w-5xl mx-auto px-4 py-6'>`);
   parts.push(sectionsBlock);
   parts.push(`  </div>`);
   parts.push(`</body>`);
@@ -726,6 +735,122 @@ export function validateBloggerXml(xml: string): ValidationResult {
       });
     }
   }
+
+  // Deep Blogger expression, loop, conditional, and include checks
+  const BUILTIN_INCLUDES = new Set([
+    'all-head-content',
+    'quickedit',
+    'super.main',
+    'nextprev',
+    'postMetadataJSON',
+    'iframeComments',
+    'mobile-index-post',
+  ]);
+
+  const ifEls = Array.from(doc.getElementsByTagName('b:if'));
+  ifEls.forEach((el, idx) => {
+    const cond = el.getAttribute('cond');
+    if (!cond || !cond.trim()) {
+      diagnostics.push({
+        id: `bif-nocond-${idx}`,
+        severity: 'error',
+        code: 'B_IF_MISSING_COND',
+        message: '<b:if> requires a non-empty cond="..." expression attribute.',
+        location: '<b:if>',
+        line: findLineForSubstring(xml, '<b:if'),
+      });
+    }
+  });
+
+  const elseEls = Array.from(doc.getElementsByTagName('b:else'));
+  elseEls.forEach((el, idx) => {
+    const parentTag = el.parentElement?.tagName.toLowerCase();
+    if (parentTag !== 'b:if') {
+      diagnostics.push({
+        id: `belse-orphan-${idx}`,
+        severity: 'error',
+        code: 'ORPHAN_B_ELSE',
+        message: '<b:else/> must be a direct child of <b:if>.',
+        location: '<b:else>',
+        line: findLineForSubstring(xml, '<b:else'),
+      });
+    }
+  });
+
+  const loopEls = Array.from(doc.getElementsByTagName('b:loop'));
+  loopEls.forEach((el, idx) => {
+    const values = el.getAttribute('values');
+    const varName = el.getAttribute('var');
+    if (!values || !values.trim()) {
+      diagnostics.push({
+        id: `bloop-noval-${idx}`,
+        severity: 'error',
+        code: 'B_LOOP_MISSING_VALUES',
+        message: '<b:loop> requires a values="..." attribute (for example values="data:posts").',
+        location: '<b:loop>',
+        line: findLineForSubstring(xml, '<b:loop'),
+      });
+    }
+    if (!varName || !varName.trim()) {
+      diagnostics.push({
+        id: `bloop-novar-${idx}`,
+        severity: 'error',
+        code: 'B_LOOP_MISSING_VAR',
+        message: '<b:loop> requires a var="..." iterator variable name.',
+        location: '<b:loop>',
+        line: findLineForSubstring(xml, '<b:loop'),
+      });
+    }
+  });
+
+  // Check b:include targets inside each widget
+  for (const wEl of allWidgets) {
+    const wId = wEl.getAttribute('id') || '?';
+    const localIncludables = new Set(
+      Array.from(wEl.children)
+        .filter((c) => c.tagName.toLowerCase() === 'b:includable')
+        .map((c) => c.getAttribute('id') || '')
+        .filter(Boolean)
+    );
+    const widgetIncludes = Array.from(wEl.getElementsByTagName('b:include'));
+    widgetIncludes.forEach((inc, idx) => {
+      const targetName = inc.getAttribute('name') || '';
+      if (!targetName) {
+        diagnostics.push({
+          id: `binc-noname-${wId}-${idx}`,
+          severity: 'error',
+          code: 'B_INCLUDE_MISSING_NAME',
+          message: `<b:include> inside widget "${wId}" is missing a name attribute.`,
+          location: `Widget #${wId}`,
+        });
+      } else if (!localIncludables.has(targetName) && !BUILTIN_INCLUDES.has(targetName)) {
+        diagnostics.push({
+          id: `binc-missing-${wId}-${targetName}`,
+          severity: 'warning',
+          code: 'UNRESOLVED_B_INCLUDE',
+          message: `<b:include name="${targetName}"/> in widget "${wId}" has no matching <b:includable id="${targetName}">.`,
+          location: `Widget #${wId}`,
+          line: findLineForSubstring(xml, `name='${targetName}'`) ?? findLineForSubstring(xml, `name="${targetName}"`),
+        });
+      }
+    });
+  }
+
+  // Check empty expr:* attributes
+  const allElements = Array.from(doc.getElementsByTagName('*'));
+  allElements.forEach((el, idx) => {
+    for (const attr of Array.from(el.attributes)) {
+      if (attr.name.startsWith('expr:') && !attr.value.trim()) {
+        diagnostics.push({
+          id: `expr-empty-${idx}-${attr.name}`,
+          severity: 'error',
+          code: 'EMPTY_EXPR_ATTRIBUTE',
+          message: `Attribute ${attr.name} on <${el.tagName}> cannot be empty.`,
+          location: `<${el.tagName}>`,
+        });
+      }
+    }
+  });
 
   const hasErrors = diagnostics.some((d) => d.severity === 'error');
 
