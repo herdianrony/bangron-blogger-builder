@@ -1,0 +1,5 @@
+{
+  "name": "Bangron Blogger Builder",
+  "description": "A framework-independent toolkit for building, validating, and packaging Blogger XML templates.",
+  "requestFramePermissions": []
+}
